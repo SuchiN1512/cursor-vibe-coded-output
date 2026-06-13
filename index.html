@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Belonging Agents Prototype</title>
+  <style>
+    :root {
+      --bg: #111318;
+      --panel: #171a21;
+      --panel-soft: #20242d;
+      --panel-strong: #252a35;
+      --text: #f1f3f8;
+      --muted: #a8afbd;
+      --line: #303542;
+      --green: #50d890;
+      --lavender: #b99cff;
+      --orange: #ffb173;
+      --red: #ff7070;
+      --discord: #5865f2;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(185, 156, 255, 0.2), transparent 34%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 78px 260px 1fr;
+      min-height: 100vh;
+    }
+
+    .server-rail {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      align-items: center;
+      padding: 18px 12px;
+      background: #0b0d11;
+      border-right: 1px solid #20242b;
+    }
+
+    .server-icon,
+    .avatar {
+      display: grid;
+      place-items: center;
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--discord), #985eff);
+      color: white;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+    }
+
+    .server-dot {
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      background: var(--panel-soft);
+      border: 1px solid var(--line);
+    }
+
+    .channel-rail {
+      padding: 22px 18px;
+      background: #141720;
+      border-right: 1px solid #242936;
+    }
+
+    .community-name {
+      margin-bottom: 22px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .section-label {
+      margin: 20px 0 10px;
+      color: var(--muted);
+      font-size: 0.72rem;
+      font-weight: 800;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+    }
+
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+      border-radius: 8px;
+      color: var(--muted);
+    }
+
+    .channel.active {
+      background: var(--panel-soft);
+      color: var(--text);
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto auto 1fr auto;
+      min-width: 0;
+      background: rgba(17, 19, 24, 0.72);
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      gap: 24px;
+      align-items: center;
+      padding: 22px 28px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(23, 26, 33, 0.86);
+      backdrop-filter: blur(18px);
+    }
+
+    .header h1 {
+      margin: 0 0 5px;
+      font-size: clamp(1.3rem, 2.4vw, 2rem);
+    }
+
+    .header p {
+      margin: 0;
+      max-width: 720px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .principle {
+      min-width: 210px;
+      padding: 12px 14px;
+      border: 1px solid rgba(185, 156, 255, 0.35);
+      border-radius: 14px;
+      background: rgba(185, 156, 255, 0.09);
+      color: #ddd5ff;
+      font-size: 0.84rem;
+      line-height: 1.35;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      padding: 16px 28px;
+      border-bottom: 1px solid var(--line);
+      overflow-x: auto;
+    }
+
+    .tab {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--panel);
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: transform 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+
+    .tab:hover {
+      transform: translateY(-1px);
+      color: var(--text);
+    }
+
+    .tab.active {
+      color: var(--text);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+    }
+
+    .chat {
+      padding: 26px 28px 110px;
+      overflow-y: auto;
+    }
+
+    .chat-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 18px;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .pill {
+      padding: 7px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .message {
+      margin: 18px 0;
+      animation: rise 260ms ease-out;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .system {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      color: var(--muted);
+      font-size: 0.91rem;
+      line-height: 1.45;
+    }
+
+    .system::before,
+    .system::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: var(--line);
+    }
+
+    .member-row {
+      display: grid;
+      grid-template-columns: 48px minmax(0, 720px);
+      gap: 14px;
+      align-items: start;
+    }
+
+    .avatar.mina {
+      background: linear-gradient(135deg, #7d6bff, #d48dff);
+    }
+
+    .avatar.jane {
+      background: linear-gradient(135deg, #2abf80, #78f0b1);
+    }
+
+    .name-line {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+
+    .name {
+      font-weight: 800;
+    }
+
+    .timestamp {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .bubble {
+      display: inline-block;
+      max-width: 760px;
+      padding: 13px 15px;
+      border-radius: 15px;
+      background: var(--panel-soft);
+      color: #eef1f7;
+      line-height: 1.5;
+    }
+
+    .agent-card {
+      max-width: 820px;
+      margin-left: 62px;
+      border: 1px solid var(--line);
+      border-left: 5px solid var(--accent);
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0.018));
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+
+    .agent-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 16px;
+      align-items: center;
+      padding: 14px 16px;
+      background: rgba(0, 0, 0, 0.16);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .badge {
+      padding: 4px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+      color: var(--accent);
+      font-size: 0.7rem;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .subagent {
+      font-weight: 800;
+    }
+
+    .agent-body {
+      padding: 16px;
+      color: #f4f1ff;
+      line-height: 1.5;
+    }
+
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      margin-top: 14px;
+    }
+
+    .option {
+      padding: 10px 12px;
+      border: 1px solid color-mix(in srgb, var(--accent) 50%, var(--line));
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--accent) 12%, transparent);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .option.selected,
+    .option:hover {
+      background: color-mix(in srgb, var(--accent) 28%, transparent);
+    }
+
+    .note,
+    .evidence,
+    .attachment {
+      margin-top: 14px;
+      padding: 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.18);
+      color: var(--muted);
+      font-size: 0.9rem;
+      line-height: 1.45;
+    }
+
+    .note strong,
+    .evidence strong,
+    .attachment strong {
+      color: var(--text);
+    }
+
+    .song-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding: 0;
+      list-style: none;
+    }
+
+    .song {
+      padding: 12px;
+      border: 1px solid rgba(185, 156, 255, 0.28);
+      border-radius: 14px;
+      background: rgba(185, 156, 255, 0.08);
+    }
+
+    .song-title {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+      font-weight: 800;
+    }
+
+    .song-reason {
+      color: var(--muted);
+      font-size: 0.86rem;
+      line-height: 1.38;
+    }
+
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      padding: 16px 28px;
+      border-top: 1px solid var(--line);
+      background: rgba(14, 16, 21, 0.92);
+      backdrop-filter: blur(18px);
+    }
+
+    .progress {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .primary,
+    .secondary {
+      padding: 11px 15px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .primary {
+      border: 0;
+      background: var(--accent);
+      color: #111318;
+      font-weight: 900;
+    }
+
+    .primary:disabled {
+      cursor: not-allowed;
+      opacity: 0.45;
+    }
+
+    .secondary {
+      border: 1px solid var(--line);
+      background: var(--panel-soft);
+      color: var(--text);
+    }
+
+    @media (max-width: 920px) {
+      .app {
+        grid-template-columns: 1fr;
+      }
+
+      .server-rail,
+      .channel-rail {
+        display: none;
+      }
+
+      .header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .agent-card {
+        margin-left: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="server-rail" aria-label="Server rail">
+      <div class="server-icon">ARMY</div>
+      <div class="server-dot"></div>
+      <div class="server-dot"></div>
+      <div class="server-dot"></div>
+    </aside>
+
+    <aside class="channel-rail">
+      <div class="community-name">Borahae Commons</div>
+      <div class="section-label">Channels</div>
+      <div class="channel active"># lyric-analysis</div>
+      <div class="channel"># army-moms</div>
+      <div class="channel"># fan-art-gallery</div>
+      <div class="channel"># peer-support</div>
+      <div class="section-label">DMs</div>
+      <div class="channel active">@ Support Companion</div>
+      <div class="channel">@ Newcomer Bridge</div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <div>
+          <h1>Multi-Agent Belonging Prototype</h1>
+          <p>Discord-style vignettes for consent-first agents in a large BTS / ARMY community.</p>
+        </div>
+        <div class="principle">
+          Support, don't displace: agents lower friction and route members toward human care.
+        </div>
+      </header>
+
+      <nav class="tabs" id="tabs" aria-label="Agent pattern tabs"></nav>
+      <section class="chat" id="chat" aria-live="polite"></section>
+
+      <footer class="controls">
+        <div class="progress" id="progress"></div>
+        <div class="actions">
+          <button class="secondary" id="restart">Restart</button>
+          <button class="primary" id="next">Next step →</button>
+        </div>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const patterns = [
+      {
+        id: "newcomer",
+        title: "Newcomer Bridge",
+        accent: "var(--green)",
+        channel: "DM with Newcomer Bridge",
+        meta: ["Jane, 22", "New to BTS", "Goal: lower barriers"],
+        steps: [
+          {
+            type: "system",
+            text: "Jane joins her first large ARMY Discord: dozens of channels, years of inside jokes, and norms she does not know."
+          },
+          {
+            type: "member",
+            name: "Jane",
+            avatar: "J",
+            avatarClass: "jane",
+            text: "I want to ask about concert accessibility, but I do not know where that belongs."
+          },
+          {
+            type: "agent",
+            subagent: "User Proxy",
+            text: "Welcome. I can help you find your way around privately, so you control when your identity and access needs become visible.",
+            note: "Signal used: new member opt-in onboarding flow."
+          },
+          {
+            type: "agent",
+            subagent: "Guide Writer",
+            text: "Starter pack ready: venue-accessibility thread, lyric-analysis channel, fan-art credit norms, ticket-exchange norms, and two volunteer mentors with accessibility experience.",
+            attachment: "Personal channel map and mentor intro draft."
+          }
+        ]
+      },
+      {
+        id: "support",
+        title: "Support Companion",
+        accent: "var(--lavender)",
+        channel: "DM with Support Companion",
+        meta: ["Mina, 38", "Nurse and mother of two", "3-year member", "Goal: dignity-preserving support"],
+        steps: [
+          {
+            type: "system",
+            text: "Mina faced a personal loss. She keeps a surface presence but stopped joining army-moms, stopped posting art, and her lyric replies went quiet."
+          },
+          {
+            type: "agent",
+            subagent: "Support Companion",
+            text: "Hi Mina. I noticed you have been quieter lately. No need to share anything. The community is here if you need it. Would any of these help?",
+            options: [
+              { id: "playlist", label: "Playlist" },
+              { id: "peer", label: "Peer-support" },
+              { id: "okay", label: "I'm okay, thanks" }
+            ],
+            note: "Signal used: opted-in engagement-pattern change only, not message content. No response needed."
+          },
+          {
+            type: "member",
+            name: "Mina",
+            avatar: "M",
+            avatarClass: "mina",
+            text: "Playlist, please.",
+            requiresChoice: "playlist"
+          },
+          {
+            type: "agent",
+            subagent: "Member-Curated Care",
+            text: "Here is a soft comfort playlist other members curated for grief, quiet nights, and gentle hope. I will leave it here without checking again unless you ask.",
+            playlist: [
+              {
+                title: "Spring Day",
+                reason: "For missing someone and letting time be tender."
+              },
+              {
+                title: "00:00 (Zero O'Clock)",
+                reason: "For the reset Mina already finds meaningful."
+              },
+              {
+                title: "Life Goes On",
+                reason: "For a low-pressure reminder that tomorrow can arrive slowly."
+              },
+              {
+                title: "Magic Shop",
+                reason: "For feeling met without having to explain everything."
+              },
+              {
+                title: "Blue & Grey",
+                reason: "For naming sadness without rushing past it."
+              },
+              {
+                title: "Mikrokosmos",
+                reason: "For feeling held by many small lights."
+              }
+            ],
+            evidence: "Curated by members from comfort-song threads; matched to Mina's selected mood: quiet comfort and gentle healing.",
+            note: "Support Companion is not therapy and does not escalate. Mina chose the playlist; peer support remains available only if she asks."
+          },
+          {
+            type: "system",
+            text: "Mina listens without needing to disclose anything publicly. The agent offered a private doorway; the belonging remains human and voluntary."
+          }
+        ]
+      },
+      {
+        id: "creative",
+        title: "Creative Signal Booster",
+        accent: "var(--orange)",
+        channel: "# fan-art-gallery",
+        meta: ["Pattern 3", "Amplify, never generate"],
+        steps: [
+          {
+            type: "system",
+            text: "Creative Signal Booster will appear here in a later vignette."
+          }
+        ]
+      },
+      {
+        id: "boundary",
+        title: "Boundary & Integrity",
+        accent: "var(--red)",
+        channel: "# mod-only",
+        meta: ["Pattern 4", "Human moderators decide"],
+        steps: [
+          {
+            type: "system",
+            text: "Boundary & Integrity will appear here in a later vignette."
+          }
+        ]
+      }
+    ];
+
+    let activePattern = patterns[1];
+    let visibleCount = 1;
+    let choices = {};
+
+    const tabs = document.querySelector("#tabs");
+    const chat = document.querySelector("#chat");
+    const progress = document.querySelector("#progress");
+    const nextButton = document.querySelector("#next");
+    const restartButton = document.querySelector("#restart");
+
+    function renderTabs() {
+      tabs.innerHTML = patterns.map((pattern) => `
+        <button
+          class="tab ${pattern.id === activePattern.id ? "active" : ""}"
+          style="--accent: ${pattern.accent}"
+          data-pattern="${pattern.id}"
+          type="button">
+          ${pattern.title}
+        </button>
+      `).join("");
+    }
+
+    function renderChat() {
+      document.documentElement.style.setProperty("--accent", activePattern.accent);
+      const visibleSteps = activePattern.steps.slice(0, visibleCount)
+        .filter((step) => !step.requiresChoice || choices[activePattern.id] === step.requiresChoice);
+
+      chat.innerHTML = `
+        <div class="chat-meta">
+          <span class="pill">${activePattern.channel}</span>
+          ${activePattern.meta.map((item) => `<span class="pill">${item}</span>`).join("")}
+        </div>
+        ${visibleSteps.map(renderStep).join("")}
+      `;
+
+      const total = activePattern.steps.length;
+      progress.textContent = `Step ${Math.min(visibleCount, total)} of ${total}`;
+      nextButton.disabled = visibleCount >= total;
+      nextButton.textContent = visibleCount >= total ? "Complete" : "Next step →";
+      bindOptions();
+      chat.scrollTop = chat.scrollHeight;
+    }
+
+    function renderStep(step) {
+      if (step.type === "system") {
+        return `<article class="message system">${step.text}</article>`;
+      }
+
+      if (step.type === "member") {
+        return `
+          <article class="message member-row">
+            <div class="avatar ${step.avatarClass || ""}">${step.avatar}</div>
+            <div>
+              <div class="name-line">
+                <span class="name">${step.name}</span>
+                <span class="timestamp">Today at 8:07 PM</span>
+              </div>
+              <div class="bubble">${step.text}</div>
+            </div>
+          </article>
+        `;
+      }
+
+      return `
+        <article class="message agent-card" style="--accent: ${activePattern.accent}">
+          <div class="agent-top">
+            <div class="name-line">
+              <span class="badge">AGENT</span>
+              <span class="subagent">${step.subagent}</span>
+            </div>
+            <span class="timestamp">Private DM</span>
+          </div>
+          <div class="agent-body">
+            <div>${step.text}</div>
+            ${renderOptions(step)}
+            ${renderPlaylist(step)}
+            ${step.evidence ? `<div class="evidence"><strong>Evidence:</strong> ${step.evidence}</div>` : ""}
+            ${step.attachment ? `<div class="attachment"><strong>Attachment:</strong> ${step.attachment}</div>` : ""}
+            ${step.note ? `<div class="note"><strong>Transparency:</strong> ${step.note}</div>` : ""}
+          </div>
+        </article>
+      `;
+    }
+
+    function renderOptions(step) {
+      if (!step.options) {
+        return "";
+      }
+
+      return `
+        <div class="option-row" aria-label="Support options">
+          ${step.options.map((option) => `
+            <button
+              class="option ${choices[activePattern.id] === option.id ? "selected" : ""}"
+              data-choice="${option.id}"
+              type="button">
+              ${option.label}
+            </button>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderPlaylist(step) {
+      if (!step.playlist) {
+        return "";
+      }
+
+      return `
+        <ul class="song-list" aria-label="Member curated BTS playlist">
+          ${step.playlist.map((song) => `
+            <li class="song">
+              <span class="song-title">${song.title}</span>
+              <span class="song-reason">${song.reason}</span>
+            </li>
+          `).join("")}
+        </ul>
+      `;
+    }
+
+    function bindOptions() {
+      document.querySelectorAll("[data-choice]").forEach((button) => {
+        button.addEventListener("click", () => {
+          choices[activePattern.id] = button.dataset.choice;
+          if (button.dataset.choice === "playlist") {
+            visibleCount = Math.max(visibleCount, 4);
+          }
+          renderChat();
+        });
+      });
+    }
+
+    tabs.addEventListener("click", (event) => {
+      const button = event.target.closest("[data-pattern]");
+      if (!button) {
+        return;
+      }
+
+      activePattern = patterns.find((pattern) => pattern.id === button.dataset.pattern);
+      visibleCount = 1;
+      choices = { ...choices };
+      renderTabs();
+      renderChat();
+    });
+
+    nextButton.addEventListener("click", () => {
+      if (visibleCount < activePattern.steps.length) {
+        visibleCount += 1;
+        renderChat();
+      }
+    });
+
+    restartButton.addEventListener("click", () => {
+      visibleCount = 1;
+      choices[activePattern.id] = undefined;
+      renderChat();
+    });
+
+    renderTabs();
+    renderChat();
+  </script>
+</body>
+</html>
