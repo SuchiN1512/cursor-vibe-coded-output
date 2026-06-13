@@ -1,0 +1,684 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Belonging Agents — Interactive Prototype</title>
+<style>
+  :root {
+    --rail-bg: #1e1f22;
+    --channel-bg: #2b2d31;
+    --chat-bg: #313338;
+    --header-bg: #313338;
+    --divider: #1f2023;
+    --text: #dbdee1;
+    --text-strong: #f2f3f5;
+    --text-muted: #949ba4;
+    --text-faint: #80848e;
+    --interactive: #404249;
+    --interactive-hover: #35373c;
+    --card-bg: #2b2d31;
+    --chip-bg: #3a3c43;
+    --chip-hover: #4a4d55;
+    --accent: #5865f2;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    height: 100%;
+    font-family: "gg sans", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    background: var(--rail-bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    display: flex;
+    height: 100vh;
+    overflow: hidden;
+  }
+
+  /* ---- Server rail ---- */
+  .server-rail {
+    width: 72px;
+    background: var(--rail-bg);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 12px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .server-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #5865f2, #eb459e);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 18px;
+    color: #fff;
+    cursor: default;
+  }
+  .server-pill {
+    width: 8px;
+    height: 40px;
+    background: #fff;
+    border-radius: 0 4px 4px 0;
+    position: absolute;
+    left: 0;
+  }
+  .server-rail-divider {
+    width: 32px;
+    height: 2px;
+    border-radius: 1px;
+    background: #35373c;
+    margin: 2px 0;
+  }
+
+  /* ---- Channel rail ---- */
+  .channel-rail {
+    width: 248px;
+    background: var(--channel-bg);
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+  }
+  .channel-header {
+    height: 48px;
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    font-weight: 700;
+    color: var(--text-strong);
+    font-size: 15px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+    flex-shrink: 0;
+  }
+  .channel-list {
+    padding: 12px 8px;
+    overflow-y: auto;
+    flex: 1;
+  }
+  .channel-group-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .02em;
+    color: var(--text-faint);
+    padding: 12px 8px 4px;
+  }
+  .channel {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 8px;
+    border-radius: 4px;
+    color: var(--text-muted);
+    cursor: pointer;
+    margin-bottom: 2px;
+    font-size: 15px;
+    font-weight: 500;
+    border-left: 3px solid transparent;
+  }
+  .channel:hover { background: var(--interactive-hover); color: var(--text); }
+  .channel.active { background: #404249; color: var(--text-strong); }
+  .channel .hash {
+    font-size: 18px;
+    line-height: 1;
+    color: var(--text-faint);
+  }
+  .channel.active .hash { color: var(--accent-dot, var(--text)); }
+  .channel .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--dot, #888);
+    flex-shrink: 0;
+  }
+
+  .user-bar {
+    height: 52px;
+    background: #232428;
+    display: flex;
+    align-items: center;
+    padding: 0 8px;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .user-bar .avatar { width: 32px; height: 32px; font-size: 13px; }
+  .user-bar .uname { font-size: 14px; font-weight: 700; color: var(--text-strong); }
+  .user-bar .ustatus { font-size: 12px; color: var(--text-muted); }
+
+  /* ---- Main ---- */
+  .main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--chat-bg);
+    min-width: 0;
+  }
+  .main-header {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    gap: 8px;
+    box-shadow: 0 1px 0 rgba(0,0,0,0.2);
+    z-index: 2;
+    flex-shrink: 0;
+  }
+  .main-header .hash { font-size: 22px; color: var(--text-faint); }
+  .main-header .ch-name { font-weight: 700; color: var(--text-strong); font-size: 16px; }
+  .main-header .divider-v { width: 1px; height: 24px; background: #3f4147; margin: 0 4px; }
+  .main-header .topic { color: var(--text-muted); font-size: 14px; }
+
+  .chat-scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px 16px 24px;
+  }
+  .chat-scroll::-webkit-scrollbar { width: 10px; }
+  .chat-scroll::-webkit-scrollbar-thumb { background: #1a1b1e; border-radius: 8px; }
+
+  .scenario-intro {
+    padding: 8px 8px 18px;
+    border-bottom: 1px solid #3f4147;
+    margin-bottom: 12px;
+  }
+  .scenario-intro h2 {
+    font-size: 28px;
+    color: var(--text-strong);
+    margin-bottom: 4px;
+  }
+  .scenario-intro .sub {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 14px;
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+
+  /* ---- Messages ---- */
+  .entry { margin: 14px 0; animation: fade .35s ease; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to {opacity:1; transform:none;} }
+
+  .system {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    color: var(--text-muted);
+    font-size: 14px;
+    margin: 18px 0;
+  }
+  .system .line { flex: 1; height: 1px; background: #3f4147; }
+  .system .system-text {
+    max-width: 70%;
+    text-align: center;
+    font-style: italic;
+    line-height: 1.4;
+  }
+
+  .msg { display: flex; gap: 16px; }
+  .avatar {
+    width: 40px; height: 40px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; color: #fff; font-size: 15px; flex-shrink: 0;
+  }
+  .msg-body { flex: 1; min-width: 0; }
+  .msg-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 2px; }
+  .msg-name { font-weight: 600; color: var(--text-strong); font-size: 15px; }
+  .msg-time { font-size: 12px; color: var(--text-faint); }
+  .msg-text { color: var(--text); line-height: 1.45; font-size: 15px; white-space: pre-wrap; }
+
+  .attachment {
+    margin-top: 8px;
+    border: 1px solid #3f4147;
+    border-radius: 8px;
+    overflow: hidden;
+    max-width: 440px;
+    background: #2b2d31;
+  }
+  .attachment .att-head {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; font-weight: 700; color: var(--text-strong);
+    font-size: 14px; border-bottom: 1px solid #3f4147;
+  }
+  .attachment .att-body { padding: 10px 12px; }
+  .attachment ul { list-style: none; }
+  .attachment li {
+    font-size: 13px; color: var(--text); padding: 4px 0;
+    display: flex; gap: 8px;
+  }
+  .attachment li::before { content: "•"; color: var(--text-faint); }
+  .art-canvas {
+    height: 180px;
+    background: linear-gradient(160deg, #0b1026 0%, #2a1b4d 45%, #b5651d 100%);
+    display: flex; align-items: flex-end; padding: 12px;
+    color: #fff; font-size: 13px; font-style: italic;
+  }
+
+  /* ---- Agent card ---- */
+  .agent-card {
+    border-left: 4px solid var(--accent);
+    background: var(--card-bg);
+    border-radius: 0 8px 8px 0;
+    padding: 12px 16px;
+    max-width: 640px;
+  }
+  .agent-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; flex-wrap: wrap; }
+  .agent-badge {
+    background: var(--accent);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: .05em;
+    padding: 2px 6px;
+    border-radius: 4px;
+  }
+  .agent-sub { font-weight: 700; color: var(--text-strong); font-size: 15px; }
+  .agent-text { color: var(--text); line-height: 1.5; font-size: 15px; }
+
+  .options { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .chip {
+    background: var(--chip-bg);
+    border: 1px solid #4a4d55;
+    color: var(--text-strong);
+    padding: 7px 12px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .12s, transform .05s;
+  }
+  .chip:hover { background: var(--chip-hover); }
+  .chip:active { transform: scale(.97); }
+  .chip.selected { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .evidence {
+    margin-top: 10px;
+    background: #1e1f22;
+    border-radius: 6px;
+    padding: 10px 12px;
+  }
+  .evidence .ev-title {
+    font-size: 11px; font-weight: 800; text-transform: uppercase;
+    letter-spacing: .04em; color: var(--text-faint); margin-bottom: 6px;
+  }
+  .evidence li { list-style: none; font-size: 13px; color: var(--text); padding: 3px 0; display: flex; gap: 8px; }
+  .evidence li::before { content: "▸"; color: var(--accent); }
+
+  .bias-check {
+    margin-top: 10px;
+    border: 1px dashed #faa61a;
+    background: rgba(250,166,26,0.08);
+    border-radius: 6px;
+    padding: 10px 12px;
+    color: #f0c674;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .bias-check b { color: #ffd27a; }
+
+  .note {
+    margin-top: 10px;
+    display: flex; gap: 8px; align-items: flex-start;
+    font-size: 12px; color: var(--text-muted); font-style: italic;
+    line-height: 1.4;
+  }
+  .note .ico { color: var(--text-faint); font-style: normal; }
+
+  /* ---- Footer controls ---- */
+  .controls {
+    border-top: 1px solid var(--divider);
+    background: var(--chat-bg);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+  }
+  .progress { color: var(--text-muted); font-size: 13px; font-weight: 600; }
+  .progress-bar { flex: 1; height: 6px; background: #232428; border-radius: 4px; overflow: hidden; max-width: 320px; }
+  .progress-fill { height: 100%; background: var(--accent); width: 0; transition: width .25s ease; }
+  .spacer { flex: 1; }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 10px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    color: #fff;
+  }
+  .btn-next { background: var(--accent); }
+  .btn-next:hover { filter: brightness(1.08); }
+  .btn-next:disabled { opacity: .45; cursor: not-allowed; }
+  .btn-restart { background: transparent; color: var(--text-muted); border: 1px solid #4a4d55; }
+  .btn-restart:hover { background: var(--interactive-hover); color: var(--text); }
+  .done-tag { color: #3ba55d; font-weight: 700; font-size: 13px; }
+</style>
+</head>
+<body>
+  <div class="app">
+    <!-- Server rail -->
+    <div class="server-rail">
+      <div style="position:relative;width:100%;display:flex;justify-content:center;">
+        <div class="server-pill"></div>
+        <div class="server-icon">ARMY</div>
+      </div>
+      <div class="server-rail-divider"></div>
+    </div>
+
+    <!-- Channel rail -->
+    <div class="channel-rail">
+      <div class="channel-header">ARMY Discord · 15,000</div>
+      <div class="channel-list">
+        <div class="channel-group-label">Belonging Agents</div>
+        <div id="channelList"></div>
+      </div>
+      <div class="user-bar">
+        <div class="avatar" style="background:#5865f2;">YOU</div>
+        <div>
+          <div class="uname">viewer</div>
+          <div class="ustatus">stepping through scenarios</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main -->
+    <div class="main">
+      <div class="main-header">
+        <span class="hash" id="hdrHash">#</span>
+        <span class="ch-name" id="hdrChannel">channel</span>
+        <span class="divider-v"></span>
+        <span class="topic" id="hdrTopic">topic</span>
+      </div>
+      <div class="chat-scroll" id="chatScroll"></div>
+      <div class="controls">
+        <span class="progress" id="progressLabel">Step 0 / 0</span>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+        <span class="spacer"></span>
+        <button class="btn btn-restart" id="restartBtn">↺ Restart</button>
+        <button class="btn btn-next" id="nextBtn">Next step →</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+/* =========================================================
+   Belonging Agents — vignette data (from vignettes.md)
+   ========================================================= */
+const AV = {
+  jane:   { initials: "J",  color: "#3ba55d" },
+  mina:   { initials: "M",  color: "#9b6dff" },
+  moms:   { initials: "AM", color: "#e67e22" },
+  community: { initials: "AR", color: "#5865f2" },
+  mods:   { initials: "MOD", color: "#ed4245" },
+};
+
+const PATTERNS = [
+  /* -------- Pattern 1: Newcomer Bridge (green) -------- */
+  {
+    id: "newcomer",
+    name: "newcomer-bridge",
+    accent: "#3ba55d",
+    title: "Finding her way in",
+    sub: "Newcomer Bridge Agent",
+    topic: "Lowering barriers to participation · DM with Jane",
+    steps: [
+      { type: "system", text: "Jane (22, new to BTS, uses a wheelchair) joins her first large ARMY Discord: dozens of channels, years of inside jokes, and norms she doesn't know yet." },
+      { type: "member", who: "jane", name: "Jane", time: "Today at 2:14 PM",
+        text: "There are so many channels here… I have a question but I don't want a basic one to mark me as an outsider on day one." },
+      { type: "agent", sub: "User Proxy Agent",
+        text: "Hi Jane — welcome. I can help you find your way around, just between us. What brought you here, and what are you most interested in?",
+        note: "This chat is private, so you control when and how your identity becomes visible to the community." },
+      { type: "member", who: "jane", name: "Jane", time: "Today at 2:17 PM",
+        text: "I love the lyrics about resilience. I'd really like to attend a concert someday — and I'd need to know about wheelchair accessibility at venues." },
+      { type: "agent", sub: "Knowledge Curator",
+        text: "Here's the most relevant community knowledge for what you care about — including members who volunteered to mentor.",
+        evidence: ["Pinned thread: venue wheelchair-accessibility guide", "#lyric-analysis — channel for resilience-themed discussion", "2 volunteer mentors who shared their own accessibility experiences"] },
+      { type: "agent", sub: "Guide Writer",
+        text: "I've put together a personal starter pack so you're not navigating all of this alone.",
+        attachment: { kind: "doc", title: "Jane's Starter Pack", items: ["Channel map (where each topic lives)", "Venue accessibility thread", "Fan-art credit norms", "Ticket-exchange norms", "Intro to 2 mentors who said yes"] } },
+      { type: "agent", sub: "Contribution Coach",
+        text: "When you're ready, here's one low-stakes way to join in — no pressure, and only if it feels right.",
+        options: ["Open thread: \"Which BTS song first resonated with you?\""],
+        note: "I point you to the moment to contribute — I don't write the reply for you. The words should be yours." },
+      { type: "system", text: "Two weeks later: Jane has posted in three threads, connected with a mentor, and started sharing her own accessibility tips. The agent removed the barriers — the belonging was human." },
+    ],
+  },
+
+  /* -------- Pattern 2: Support Companion (purple) -------- */
+  {
+    id: "support",
+    name: "quiet-comfort",
+    accent: "#9b6dff",
+    title: "Quiet Comfort",
+    sub: "Support Companion Agent",
+    topic: "Emotional & social support · DM with Mina",
+    steps: [
+      { type: "system", text: "Mina (38, nurse, mother of two, 3-year member) faced a personal loss. She keeps a surface presence but stopped joining #army-moms, stopped posting art, and her lyric replies went flat. She told no one." },
+      { type: "agent", sub: "Support Companion",
+        text: "Hi Mina — I noticed you've been a little quieter lately. No need to share anything at all. The community is here whenever you want it. Would any of these help?",
+        options: ["🎧 Comfort & healing playlist", "💬 Peer-support channel", "I'm okay, thanks ✓"],
+        note: "The only signal I used is a change in engagement pattern (which you opted into) — never the content of your messages." },
+      { type: "system", text: "Mina taps the playlist and nothing else. The agent does not push." },
+      { type: "member", who: "mina", name: "Mina", time: "Weeks later",
+        text: "(quietly opens the peer-support channel and reads, without posting)" },
+      { type: "agent", sub: "Vulnerability-Safe Circle",
+        text: "You can just read here as long as you like. Post only if and when you want to.",
+        note: "Layered participation — reading without posting is participating too. You can leave anytime without owing anyone an explanation." },
+      { type: "member", who: "mina", name: "Mina", time: "Today",
+        text: "Going through a loss. The music helps. Grateful for this space." },
+      { type: "member", who: "moms", name: "#army-moms", time: "Today",
+        text: "me too 🫂  ·  here for you  ·  whenever you're ready, we're around" },
+      { type: "system", text: "A private, consent-first pathway brought her back at her own pace — without the social cost of public disclosure." },
+    ],
+  },
+
+  /* -------- Pattern 3: Creative Signal Booster (orange) -------- */
+  {
+    id: "creative",
+    name: "fan-art-gallery",
+    accent: "#e67e22",
+    title: "Visible Art",
+    sub: "Creative Signal Booster Agent",
+    topic: "Facilitating expression · #fan-art-gallery",
+    steps: [
+      { type: "system", text: "As she re-engages, Mina channels grief into a digital art series inspired by \"00:00 (Zero O'Clock)\" — midnight as a threshold between grief and renewal. She posts the first piece with a short English caption." },
+      { type: "member", who: "mina", name: "Mina", time: "Today at 9:02 PM",
+        text: "First piece in my \"00:00\" series — midnight as the moment grief turns toward renewal. 🌙",
+        attachment: { kind: "art", caption: "\"Zero O'Clock\" — digital painting, 100% human-made" } },
+      { type: "agent", sub: "Creative Signal Booster",
+        text: "This is beautiful. I won't change your art or write for you — but I can help it travel further.",
+        options: ["Bilingual caption (KO / ES)", "Suggest hashtags", "Add alt-text — on by default ✓"] },
+      { type: "agent", sub: "Creative Signal Booster",
+        text: "I've surfaced your piece to members who engaged with \"00:00\"-themed work before.",
+        evidence: ["Boost type: amplify, not generate", "Audience: members who engaged with prior \"00:00\" work", "Authorship: 100% human"],
+        note: "In fandoms, belonging depends on knowing a real person made it — so I only boost the signal, never the content." },
+      { type: "member", who: "community", name: "#fan-art-gallery", time: "Today",
+        text: "this made me cry  ·  ok if I share with credit?  ·  the lighting 😭" },
+      { type: "member", who: "moms", name: "army-mom (DM)", time: "Today",
+        text: "I've been going through something similar. Your art said it for me. Thank you." },
+      { type: "system", text: "Companion + Booster ran in sequence: private re-entry, then amplified expression. The creative act became a bridge back into connection." },
+    ],
+  },
+
+  /* -------- Pattern 4: Boundary & Integrity (red) -------- */
+  {
+    id: "boundary",
+    name: "mod-only",
+    accent: "#ed4245",
+    title: "Protecting the space",
+    sub: "Boundary & Integrity Agent",
+    topic: "Protecting community integrity · private mod channel",
+    steps: [
+      { type: "system", text: "Surge before a tour announcement. A wave of fraudulent ticket-resale accounts joined in the last 48 hours — coordinated, and hard to spot at scale across 15k members and 8 volunteer mods." },
+      { type: "agent", sub: "Detector Agent",
+        text: "Flag: detected coordinated activity that matches a ticket-scam pattern.",
+        evidence: ["17 accounts created within a narrow time window", "Near-identical ticket-resale posts across channels", "DMs sent to members seeking tickets"] },
+      { type: "agent", sub: "Threat Intelligence Agent",
+        text: "Here is a structured evidence brief for the mod team to review. I am not acting on my own.",
+        attachment: { kind: "doc", title: "Evidence Brief → #mod-only", items: ["Accounts involved & creation timing pattern", "Message-similarity scores", "Rule violated: no unauthorized resale", "Precedent: similar incident 6 months ago"] } },
+      { type: "agent", sub: "Bias Check",
+        text: "One case needs individual human review before any action.",
+        biasCheck: "<b>3 of 17 accounts use non-English language patterns.</b> Review these individually. Base flags on behavior (timing, templated posts, DM escalation), not on linguistic style." },
+      { type: "member", who: "mods", name: "Mod team", time: "Today",
+        text: "Reviewed. Removing 14 unambiguous accounts, flagging the remaining 3 for observation." },
+      { type: "agent", sub: "Explainer / Writer",
+        text: "Drafts for you to edit before sending — behavior-focused, never blame-focused.",
+        attachment: { kind: "doc", title: "Drafts (for mods to edit)", items: ["Private notice: behavior-focused, no blame", "Community advisory framed as care: \"how to exchange tickets safely\"", "No named accounts · no spectacle"] } },
+      { type: "system", text: "Follow-up: the agent privately warns the 12 members who received scam DMs, and updates its detection from the mods' judgment (a learning loop). Order: evidence first, human judgment second, community-framed response last." },
+    ],
+  },
+];
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const state = { active: 0, revealed: PATTERNS.map(() => 1) };
+
+const channelListEl = document.getElementById("channelList");
+const chatScroll = document.getElementById("chatScroll");
+const nextBtn = document.getElementById("nextBtn");
+const restartBtn = document.getElementById("restartBtn");
+const progressLabel = document.getElementById("progressLabel");
+const progressFill = document.getElementById("progressFill");
+const hdrHash = document.getElementById("hdrHash");
+const hdrChannel = document.getElementById("hdrChannel");
+const hdrTopic = document.getElementById("hdrTopic");
+
+function buildChannels() {
+  channelListEl.innerHTML = "";
+  PATTERNS.forEach((p, i) => {
+    const el = document.createElement("div");
+    el.className = "channel" + (i === state.active ? " active" : "");
+    el.style.setProperty("--accent-dot", p.accent);
+    if (i === state.active) el.style.borderLeftColor = p.accent;
+    el.innerHTML = `<span class="dot" style="--dot:${p.accent}"></span>
+                    <span class="hash">#</span>
+                    <span>${p.name}</span>`;
+    el.onclick = () => { state.active = i; render(); };
+    channelListEl.appendChild(el);
+  });
+}
+
+function avatarHtml(whoKey) {
+  const a = AV[whoKey] || { initials: "?", color: "#888" };
+  return `<div class="avatar" style="background:${a.color}">${a.initials}</div>`;
+}
+
+function renderEntry(step, accent) {
+  const e = document.createElement("div");
+  e.className = "entry";
+
+  if (step.type === "system") {
+    e.innerHTML = `<div class="system"><span class="line"></span>
+      <span class="system-text">${step.text}</span><span class="line"></span></div>`;
+    return e;
+  }
+
+  if (step.type === "member") {
+    let att = "";
+    if (step.attachment && step.attachment.kind === "art") {
+      att = `<div class="attachment"><div class="art-canvas">${step.attachment.caption}</div></div>`;
+    }
+    e.innerHTML = `<div class="msg">${avatarHtml(step.who)}
+      <div class="msg-body">
+        <div class="msg-head"><span class="msg-name">${step.name}</span><span class="msg-time">${step.time||""}</span></div>
+        <div class="msg-text">${step.text}</div>${att}
+      </div></div>`;
+    return e;
+  }
+
+  /* agent */
+  let inner = `<div class="agent-head"><span class="agent-badge" style="background:${accent}">AGENT</span>
+      <span class="agent-sub">${step.sub}</span></div>
+      <div class="agent-text">${step.text}</div>`;
+
+  if (step.options) {
+    inner += `<div class="options">` +
+      step.options.map(o => `<button class="chip" style="--chip-accent:${accent}">${o}</button>`).join("") +
+      `</div>`;
+  }
+  if (step.evidence) {
+    inner += `<div class="evidence"><div class="ev-title">Signal / evidence used</div><ul>` +
+      step.evidence.map(x => `<li>${x}</li>`).join("") + `</ul></div>`;
+  }
+  if (step.attachment && step.attachment.kind === "doc") {
+    inner += `<div class="attachment"><div class="att-head">📎 ${step.attachment.title}</div>
+      <div class="att-body"><ul>` + step.attachment.items.map(x => `<li>${x}</li>`).join("") +
+      `</ul></div></div>`;
+  }
+  if (step.biasCheck) {
+    inner += `<div class="bias-check">⚠ Bias check — ${step.biasCheck}</div>`;
+  }
+  if (step.note) {
+    inner += `<div class="note"><span class="ico">ⓘ</span><span>${step.note}</span></div>`;
+  }
+
+  const card = document.createElement("div");
+  card.className = "agent-card";
+  card.style.borderLeftColor = accent;
+  card.innerHTML = inner;
+  // chips toggle selected state (display only)
+  card.querySelectorAll(".chip").forEach(c => {
+    c.onclick = () => {
+      c.classList.toggle("selected");
+      if (c.classList.contains("selected")) c.style.background = accent, c.style.borderColor = accent;
+      else c.style.background = "", c.style.borderColor = "";
+    };
+  });
+  e.appendChild(card);
+  return e;
+}
+
+function render() {
+  const p = PATTERNS[state.active];
+  document.documentElement.style.setProperty("--accent", p.accent);
+
+  buildChannels();
+
+  hdrHash.textContent = "#";
+  hdrChannel.textContent = p.name;
+  hdrTopic.textContent = p.topic;
+
+  chatScroll.innerHTML = "";
+  const intro = document.createElement("div");
+  intro.className = "scenario-intro";
+  intro.innerHTML = `<div class="sub" style="color:${p.accent}">${p.sub}</div><h2>${p.title}</h2>`;
+  chatScroll.appendChild(intro);
+
+  const shown = state.revealed[state.active];
+  for (let i = 0; i < shown; i++) {
+    chatScroll.appendChild(renderEntry(p.steps[i], p.accent));
+  }
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+
+  const total = p.steps.length;
+  progressLabel.textContent = `Step ${shown} / ${total}`;
+  progressFill.style.width = (shown / total * 100) + "%";
+  progressFill.style.background = p.accent;
+
+  const atEnd = shown >= total;
+  nextBtn.disabled = atEnd;
+  nextBtn.textContent = atEnd ? "Scenario complete ✓" : "Next step →";
+  nextBtn.style.background = p.accent;
+  restartBtn.style.borderColor = p.accent + "66";
+}
+
+nextBtn.onclick = () => {
+  const p = PATTERNS[state.active];
+  if (state.revealed[state.active] < p.steps.length) {
+    state.revealed[state.active]++;
+    render();
+  }
+};
+restartBtn.onclick = () => { state.revealed[state.active] = 1; render(); };
+
+render();
+</script>
+</body>
+</html>
