@@ -656,6 +656,8 @@
       document.documentElement.style.setProperty("--accent", activePattern.accent);
       const visibleSteps = activePattern.steps.slice(0, visibleCount)
         .filter((step) => !step.requiresChoice || choices[activePattern.id] === step.requiresChoice);
+      const currentStep = activePattern.steps[visibleCount - 1];
+      const awaitingChoice = Boolean(currentStep?.options && !choices[activePattern.id]);
 
       chat.innerHTML = `
         <div class="chat-meta">
@@ -667,8 +669,8 @@
 
       const total = activePattern.steps.length;
       progress.textContent = `Step ${Math.min(visibleCount, total)} of ${total}`;
-      nextButton.disabled = visibleCount >= total;
-      nextButton.textContent = visibleCount >= total ? "Complete" : "Next step →";
+      nextButton.disabled = visibleCount >= total || awaitingChoice;
+      nextButton.textContent = awaitingChoice ? "Choose an option" : visibleCount >= total ? "Complete" : "Next step →";
       bindOptions();
       chat.scrollTop = chat.scrollHeight;
     }
