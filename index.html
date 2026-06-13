@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Multi-Agent Belonging Patterns Prototype</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1117;
+      --panel: #1e1f25;
+      --panel-soft: #252730;
+      --panel-lift: #2b2d36;
+      --rail: #111318;
+      --rail-2: #191b21;
+      --text: #f2f3f5;
+      --muted: #a7abb6;
+      --muted-2: #7d8290;
+      --line: #343743;
+      --green: #43b581;
+      --purple: #b586f7;
+      --orange: #f5a85b;
+      --red: #ed6b6b;
+      --blue: #5865f2;
+      --shadow: 0 18px 55px rgba(0, 0, 0, 0.35);
+      --radius: 18px;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at top left, rgba(67, 181, 129, 0.15), transparent 32rem),
+        radial-gradient(circle at top right, rgba(88, 101, 242, 0.18), transparent 34rem),
+        var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .app {
+      display: grid;
+      grid-template-columns: 72px 260px minmax(0, 1fr);
+      height: 100vh;
+    }
+
+    .server-rail {
+      background: var(--rail);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .server-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: var(--panel-soft);
+      color: var(--muted);
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+    }
+
+    .server-icon.active {
+      background: linear-gradient(135deg, #43b581, #5865f2);
+      color: white;
+      border-radius: 15px;
+    }
+
+    .server-divider {
+      width: 32px;
+      height: 2px;
+      background: var(--line);
+      border-radius: 999px;
+    }
+
+    .channel-rail {
+      background: var(--rail-2);
+      padding: 18px 14px;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      border-right: 1px solid rgba(255, 255, 255, 0.04);
+    }
+
+    .community-card {
+      padding: 14px;
+      border-radius: 16px;
+      background: linear-gradient(145deg, rgba(67, 181, 129, 0.14), rgba(88, 101, 242, 0.12));
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      box-shadow: var(--shadow);
+    }
+
+    .community-card h1 {
+      margin: 0 0 6px;
+      font-size: 16px;
+      line-height: 1.2;
+    }
+
+    .community-card p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .section-label {
+      margin: 22px 8px 9px;
+      color: var(--muted-2);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .channel {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      margin-bottom: 4px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .channel.active {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+
+    .channel.private {
+      color: #d7eadf;
+    }
+
+    .channel-icon {
+      color: var(--muted-2);
+      flex: 0 0 auto;
+    }
+
+    .principle-box {
+      margin-top: auto;
+      padding: 13px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.045);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .principle-box strong {
+      display: block;
+      margin-bottom: 7px;
+      font-size: 12px;
+    }
+
+    .principle-box ul {
+      margin: 0;
+      padding-left: 17px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto auto minmax(0, 1fr) auto;
+      min-width: 0;
+      background: var(--panel);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 15px 22px;
+      border-bottom: 1px solid var(--line);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15);
+      z-index: 2;
+    }
+
+    .channel-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 220px;
+    }
+
+    .channel-title strong {
+      font-size: 15px;
+    }
+
+    .channel-title span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+
+    .status-pill {
+      margin-left: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      background: rgba(67, 181, 129, 0.12);
+      color: #bdf1d4;
+      font-size: 12px;
+      border: 1px solid rgba(67, 181, 129, 0.24);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 4px rgba(67, 181, 129, 0.12);
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      padding: 14px 22px;
+      background: #202229;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .tab {
+      position: relative;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: rgba(255, 255, 255, 0.035);
+      color: var(--muted);
+      border-radius: 14px;
+      padding: 12px 13px;
+      text-align: left;
+      cursor: pointer;
+      transition: transform 140ms ease, border-color 140ms ease, background 140ms ease;
+    }
+
+    .tab:hover {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.06);
+    }
+
+    .tab.active {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border-color: color-mix(in srgb, var(--accent) 58%, transparent);
+      box-shadow: inset 0 3px 0 var(--accent);
+    }
+
+    .tab-kicker {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--accent);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .tab-name {
+      display: block;
+      font-weight: 800;
+      font-size: 13px;
+      line-height: 1.2;
+    }
+
+    .chat-wrap {
+      min-height: 0;
+      overflow: auto;
+      padding: 22px clamp(18px, 3vw, 42px) 32px;
+      background:
+        linear-gradient(rgba(30, 31, 37, 0.9), rgba(30, 31, 37, 0.94)),
+        repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 18px);
+    }
+
+    .scenario-intro {
+      max-width: 860px;
+      margin: 0 auto 18px;
+      padding: 18px 18px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      background: linear-gradient(145deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.035));
+    }
+
+    .scenario-intro h2 {
+      margin: 0 0 7px;
+      font-size: 21px;
+    }
+
+    .scenario-intro p {
+      margin: 0;
+      color: var(--muted);
+      line-height: 1.5;
+      font-size: 14px;
+    }
+
+    .chat-log {
+      max-width: 860px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .empty-state {
+      padding: 42px 22px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.025);
+    }
+
+    .entry {
+      animation: rise 180ms ease-out;
+    }
+
+    @keyframes rise {
+      from {
+        opacity: 0;
+        transform: translateY(8px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .system-entry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--muted-2);
+      font-size: 13px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .system-entry::before,
+    .system-entry::after {
+      content: "";
+      height: 1px;
+      flex: 1;
+      background: var(--line);
+    }
+
+    .system-entry span {
+      max-width: 580px;
+    }
+
+    .member-entry {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, #f0c1df, #8293ff);
+      color: #14161d;
+      font-weight: 900;
+      border: 2px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .member-bubble {
+      padding-top: 1px;
+    }
+
+    .meta {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .name {
+      font-weight: 800;
+      font-size: 14px;
+    }
+
+    .timestamp {
+      color: var(--muted-2);
+      font-size: 11px;
+    }
+
+    .message {
+      color: #d9dbe2;
+      line-height: 1.52;
+      font-size: 15px;
+    }
+
+    .agent-entry {
+      display: grid;
+      grid-template-columns: 44px minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .agent-avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 16px;
+      display: grid;
+      place-items: center;
+      background: rgba(67, 181, 129, 0.12);
+      color: var(--accent);
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+      font-weight: 900;
+    }
+
+    .agent-card {
+      position: relative;
+      padding: 15px 16px 14px;
+      border-radius: 16px;
+      background: rgba(36, 38, 46, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-left: 5px solid var(--accent);
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.24);
+    }
+
+    .agent-head {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 9px;
+    }
+
+    .badge {
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 18%, transparent);
+      color: color-mix(in srgb, var(--accent) 78%, white);
+      border: 1px solid color-mix(in srgb, var(--accent) 42%, transparent);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+    }
+
+    .agent-name {
+      font-weight: 850;
+      font-size: 14px;
+    }
+
+    .agent-body {
+      color: #e8e9ee;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+
+    .agent-section {
+      margin-top: 12px;
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(0, 0, 0, 0.16);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .agent-section-title {
+      margin-bottom: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+
+    .evidence-list,
+    .attachment-list {
+      margin: 0;
+      padding-left: 18px;
+      color: #d6d8df;
+      font-size: 13px;
+      line-height: 1.5;
+    }
+
+    .option-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .option-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 10px;
+      border-radius: 999px;
+      color: #eaf7ef;
+      background: color-mix(in srgb, var(--accent) 18%, rgba(255, 255, 255, 0.04));
+      border: 1px solid color-mix(in srgb, var(--accent) 34%, transparent);
+      font-size: 12px;
+    }
+
+    .transparency {
+      margin-top: 12px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+    }
+
+    .transparency strong {
+      color: color-mix(in srgb, var(--accent) 72%, white);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 16px 22px;
+      background: #202229;
+      border-top: 1px solid var(--line);
+    }
+
+    .progress {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .spacer {
+      flex: 1;
+    }
+
+    .control-btn {
+      border: 0;
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      transition: background 140ms ease, transform 140ms ease;
+    }
+
+    .control-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .control-btn.primary {
+      color: #08110d;
+      background: var(--accent);
+      border-color: transparent;
+      font-weight: 850;
+    }
+
+    .control-btn:disabled {
+      cursor: not-allowed;
+      opacity: 0.48;
+    }
+
+    @media (max-width: 900px) {
+      body {
+        overflow: auto;
+      }
+
+      .app {
+        min-height: 100vh;
+        height: auto;
+        grid-template-columns: 64px minmax(0, 1fr);
+      }
+
+      .channel-rail {
+        display: none;
+      }
+
+      .main {
+        min-height: 100vh;
+      }
+
+      .topbar,
+      .controls {
+        padding-left: 16px;
+        padding-right: 16px;
+      }
+
+      .tabs {
+        grid-template-columns: 1fr;
+        padding: 12px 16px;
+      }
+
+      .chat-wrap {
+        padding: 18px 16px 28px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="server-rail" aria-label="Server list">
+      <div class="server-icon active" title="ARMY Commons">A</div>
+      <div class="server-divider"></div>
+      <div class="server-icon" title="Fan Art">FA</div>
+      <div class="server-icon" title="Lyrics">LY</div>
+      <div class="server-icon" title="Mods">M</div>
+    </aside>
+
+    <aside class="channel-rail" aria-label="Channel list">
+      <div class="community-card">
+        <h1>ARMY Commons</h1>
+        <p>15,000 members - 8 volunteer moderators - belonging-focused agent prototype</p>
+      </div>
+
+      <div class="section-label">Welcome</div>
+      <div class="channel active private"><span class="channel-icon">DM</span><span>dm-jane-agent</span></div>
+      <div class="channel"><span class="channel-icon">#</span><span>start-here</span></div>
+      <div class="channel"><span class="channel-icon">#</span><span>introductions</span></div>
+
+      <div class="section-label">Community</div>
+      <div class="channel"><span class="channel-icon">#</span><span>lyric-analysis</span></div>
+      <div class="channel"><span class="channel-icon">#</span><span>fan-art-gallery</span></div>
+      <div class="channel"><span class="channel-icon">#</span><span>ticket-exchange</span></div>
+
+      <div class="section-label">Private</div>
+      <div class="channel"><span class="channel-icon">DM</span><span>mentor-match</span></div>
+      <div class="channel"><span class="channel-icon">DM</span><span>mod-only</span></div>
+
+      <div class="principle-box">
+        <strong>Visible design commitments</strong>
+        <ul>
+          <li>DM first, consent first.</li>
+          <li>Route to people; do not replace them.</li>
+          <li>Boost human signals, not generated content.</li>
+          <li>Moderation stays human-in-the-loop.</li>
+        </ul>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="channel-title">
+          <strong id="channelName">DM dm-jane-agent</strong>
+          <span id="channelDescription">Private onboarding path - no response required</span>
+        </div>
+        <div class="status-pill"><span class="status-dot"></span><span id="scenarioStatus">Prototype review mode</span></div>
+      </header>
+
+      <nav class="tabs" aria-label="Agent pattern tabs">
+        <button class="tab active" style="--accent: var(--green)" data-pattern="newcomer">
+          <span class="tab-kicker">Pattern 1</span>
+          <span class="tab-name">Newcomer Bridge</span>
+        </button>
+        <button class="tab" style="--accent: var(--purple)" data-pattern="support">
+          <span class="tab-kicker">Pattern 2</span>
+          <span class="tab-name">Support Companion</span>
+        </button>
+        <button class="tab" style="--accent: var(--orange)" data-pattern="creative">
+          <span class="tab-kicker">Pattern 3</span>
+          <span class="tab-name">Creative Signal Booster</span>
+        </button>
+        <button class="tab" style="--accent: var(--red)" data-pattern="boundary">
+          <span class="tab-kicker">Pattern 4</span>
+          <span class="tab-name">Boundary & Integrity</span>
+        </button>
+      </nav>
+
+      <section class="chat-wrap" id="chatWrap" aria-live="polite">
+        <div class="scenario-intro" id="scenarioIntro"></div>
+        <div class="chat-log" id="chatLog"></div>
+      </section>
+
+      <footer class="controls">
+        <div class="progress" id="progressText">Step 0 of 8</div>
+        <div class="spacer"></div>
+        <button class="control-btn" id="restartBtn" type="button">Restart</button>
+        <button class="control-btn primary" id="nextBtn" type="button">Next step →</button>
+      </footer>
+    </main>
+  </div>
+
+  <script>
+    const patterns = {
+      newcomer: {
+        accent: "#43b581",
+        channelName: "DM dm-jane-agent",
+        channelDescription: "Private onboarding path - no response required",
+        status: "Newcomer Bridge active",
+        title: "Finding her way in",
+        description: "Jane, 22, is new to BTS and to a large ARMY Discord. The Bridge Agent lowers participation barriers while preserving the human welcome that makes belonging real.",
+        ready: true,
+        entries: [
+          {
+            type: "system",
+            text: "Jane joins her first large ARMY Discord: dozens of channels, years of inside jokes, and norms she does not know yet."
+          },
+          {
+            type: "member",
+            name: "Jane",
+            initials: "J",
+            time: "Today at 4:22 PM",
+            text: "I keep opening #introductions and closing it. I do not want my first message to be a basic question everyone else already knows."
+          },
+          {
+            type: "agent",
+            subAgent: "User Proxy",
+            text: "Welcome, Jane. I can help you find your way around privately first. What brought you here, and what are you most interested in?",
+            options: ["Lyrics", "Concert access", "Fan art norms", "I'm okay for now", "No response needed"],
+            transparency: "Used your new-member status and this private DM context so you can control when your identity and questions become visible."
+          },
+          {
+            type: "member",
+            name: "Jane",
+            initials: "J",
+            time: "Today at 4:24 PM",
+            text: "I love lyrics about resilience. I also want to go to a concert someday, but I use a wheelchair and do not know how people handle venue access or ticket exchanges here."
+          },
+          {
+            type: "agent",
+            subAgent: "Knowledge Curator",
+            text: "I found a few community-made starting points and people who volunteered to help newcomers with similar questions.",
+            evidenceTitle: "Retrieved from pinned and volunteer-maintained community sources",
+            evidence: [
+              "Pinned venue-accessibility thread with arena seating notes and fan reports.",
+              "#lyric-analysis guide for resilience-themed BTS songs and recurring references.",
+              "Two mentor volunteers who shared their own accessibility experiences.",
+              "Ticket-exchange norm: no pressure sales, public verification first, mods available for checks."
+            ],
+            transparency: "Used pinned posts, wiki pages, and opt-in mentor tags because Jane asked for lyrics, concert access, and safe participation routes."
+          },
+          {
+            type: "agent",
+            subAgent: "Guide Writer",
+            text: "Here is a personalized starter pack. It routes you to people and places; it does not replace the community welcome.",
+            attachmentTitle: "Starter pack",
+            attachments: [
+              "Channel map: where to ask lyrics, access, ticket, and fan-art questions.",
+              "Accessibility thread: wheelchair seating notes, elevator entrances, venue contact scripts.",
+              "Fan-art credit norms: how reposting, translation, and alt-text usually work here.",
+              "Ticket-exchange norms: verification checklist and mod escalation path.",
+              "Mentor intro draft to Ari and Sol, both opt-in accessibility mentors."
+            ],
+            transparency: "Synthesized only the sources shown above so the recommendation is traceable and Jane can ignore or edit any route."
+          },
+          {
+            type: "agent",
+            subAgent: "Contribution Coach",
+            text: "If you want one low-stakes first step, the thread \"Which BTS song first resonated with you?\" is active and welcoming. You can read first, react only, or post when ready.",
+            options: ["Open thread", "Save for later", "Ask a mentor first", "No response needed"],
+            transparency: "Used Jane's interest in resilience lyrics to point to a human conversation. The agent suggests the moment; it does not write Jane's reply."
+          },
+          {
+            type: "system",
+            text: "Two weeks later: Jane has posted in three threads, connected with a mentor, and shared her own accessibility tips. The agent removed barriers; the belonging was human."
+          }
+        ]
+      },
+      support: {
+        accent: "#b586f7",
+        channelName: "DM dm-support-companion",
+        channelDescription: "Private care pathway - consent-based routing",
+        status: "Scaffolded for next pass",
+        title: "Quiet Comfort",
+        description: "Structure placeholder for Mina's private, low-pressure support flow. This tab is intentionally not built out yet for the first design review.",
+        ready: false,
+        entries: []
+      },
+      creative: {
+        accent: "#f5a85b",
+        channelName: "# fan-art-gallery",
+        channelDescription: "Amplify human-made work - do not generate fandom content",
+        status: "Scaffolded for next pass",
+        title: "Visible Art",
+        description: "Structure placeholder for Mina's creative signal boosting flow. Future cards will show captions, alt-text, and targeted amplification while preserving authorship.",
+        ready: false,
+        entries: []
+      },
+      boundary: {
+        accent: "#ed6b6b",
+        channelName: "DM mod-only",
+        channelDescription: "Evidence brief for moderators - no autonomous enforcement",
+        status: "Scaffolded for next pass",
+        title: "Protecting the space",
+        description: "Structure placeholder for the Boundary & Integrity moderation flow. Future cards will include evidence-first routing, human review, and bias-check notes.",
+        ready: false,
+        entries: []
+      }
+    };
+
+    let activePattern = "newcomer";
+    const revealed = {
+      newcomer: 0,
+      support: 0,
+      creative: 0,
+      boundary: 0
+    };
+
+    const chatLog = document.querySelector("#chatLog");
+    const chatWrap = document.querySelector("#chatWrap");
+    const scenarioIntro = document.querySelector("#scenarioIntro");
+    const progressText = document.querySelector("#progressText");
+    const nextBtn = document.querySelector("#nextBtn");
+    const restartBtn = document.querySelector("#restartBtn");
+    const channelName = document.querySelector("#channelName");
+    const channelDescription = document.querySelector("#channelDescription");
+    const scenarioStatus = document.querySelector("#scenarioStatus");
+    const tabs = document.querySelectorAll(".tab");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll("\"", "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function renderSystem(entry) {
+      return `
+        <div class="entry system-entry">
+          <span>${escapeHtml(entry.text)}</span>
+        </div>
+      `;
+    }
+
+    function renderMember(entry) {
+      return `
+        <div class="entry member-entry">
+          <div class="avatar" aria-hidden="true">${escapeHtml(entry.initials)}</div>
+          <div class="member-bubble">
+            <div class="meta">
+              <span class="name">${escapeHtml(entry.name)}</span>
+              <span class="timestamp">${escapeHtml(entry.time)}</span>
+            </div>
+            <div class="message">${escapeHtml(entry.text)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderList(items, className) {
+      if (!items || !items.length) return "";
+      return `<ul class="${className}">${items.map((item) => `<li>${escapeHtml(item)}</li>`).join("")}</ul>`;
+    }
+
+    function renderOptions(options) {
+      if (!options || !options.length) return "";
+      return `
+        <div class="agent-section">
+          <div class="agent-section-title">Consent options</div>
+          <div class="option-row">
+            ${options.map((option) => `<span class="option-pill">${escapeHtml(option)}</span>`).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderAgent(entry, accent) {
+      const evidence = entry.evidence ? `
+        <div class="agent-section">
+          <div class="agent-section-title">${escapeHtml(entry.evidenceTitle || "Evidence")}</div>
+          ${renderList(entry.evidence, "evidence-list")}
+        </div>
+      ` : "";
+      const attachments = entry.attachments ? `
+        <div class="agent-section">
+          <div class="agent-section-title">${escapeHtml(entry.attachmentTitle || "Attachment")}</div>
+          ${renderList(entry.attachments, "attachment-list")}
+        </div>
+      ` : "";
+
+      return `
+        <div class="entry agent-entry" style="--accent: ${accent}">
+          <div class="agent-avatar" aria-hidden="true">AI</div>
+          <article class="agent-card">
+            <div class="agent-head">
+              <span class="badge">AGENT</span>
+              <span class="agent-name">${escapeHtml(entry.subAgent)}</span>
+            </div>
+            <div class="agent-body">${escapeHtml(entry.text)}</div>
+            ${renderOptions(entry.options)}
+            ${evidence}
+            ${attachments}
+            <div class="transparency"><strong>Transparency:</strong> ${escapeHtml(entry.transparency)}</div>
+          </article>
+        </div>
+      `;
+    }
+
+    function renderEntry(entry, accent) {
+      if (entry.type === "system") return renderSystem(entry);
+      if (entry.type === "member") return renderMember(entry);
+      return renderAgent(entry, accent);
+    }
+
+    function render() {
+      const pattern = patterns[activePattern];
+      document.documentElement.style.setProperty("--accent", pattern.accent);
+      channelName.textContent = pattern.channelName;
+      channelDescription.textContent = pattern.channelDescription;
+      scenarioStatus.textContent = pattern.status;
+      scenarioIntro.innerHTML = `
+        <h2>${escapeHtml(pattern.title)}</h2>
+        <p>${escapeHtml(pattern.description)}</p>
+      `;
+
+      tabs.forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.pattern === activePattern);
+      });
+
+      const count = revealed[activePattern];
+      const entries = pattern.entries.slice(0, count);
+      if (!pattern.ready) {
+        chatLog.innerHTML = `
+          <div class="empty-state">
+            This tab is present to show the complete product structure. Its full vignette will be wired after the Newcomer Bridge review.
+          </div>
+        `;
+      } else if (!entries.length) {
+        chatLog.innerHTML = `
+          <div class="empty-state">
+            Click <strong>Next step →</strong> to begin Jane's private onboarding flow.
+          </div>
+        `;
+      } else {
+        chatLog.innerHTML = entries.map((entry) => renderEntry(entry, pattern.accent)).join("");
+      }
+
+      progressText.textContent = `Step ${count} of ${pattern.entries.length}`;
+      nextBtn.disabled = !pattern.ready || count >= pattern.entries.length;
+      restartBtn.disabled = count === 0;
+    }
+
+    function revealNext() {
+      const pattern = patterns[activePattern];
+      if (!pattern.ready || revealed[activePattern] >= pattern.entries.length) return;
+      revealed[activePattern] += 1;
+      render();
+      requestAnimationFrame(() => {
+        chatWrap.scrollTo({ top: chatWrap.scrollHeight, behavior: "smooth" });
+      });
+    }
+
+    function restart() {
+      revealed[activePattern] = 0;
+      render();
+      chatWrap.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    tabs.forEach((tab) => {
+      tab.addEventListener("click", () => {
+        activePattern = tab.dataset.pattern;
+        render();
+        chatWrap.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    nextBtn.addEventListener("click", revealNext);
+    restartBtn.addEventListener("click", restart);
+
+    render();
+  </script>
+</body>
+</html>
